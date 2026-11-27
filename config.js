@@ -22,18 +22,7 @@ export const PROPS = [
     look: SCULPT
   },
 
-  // 2. Blue Eyeball
-  {
-    url: M('blue_eyeball_free.glb'),
-    size: 1.0,
-    at: 0.31,
-    x: 2.6,
-    z: -3,
-    spd: 0.7,
-    rs: -5
-  },
-
-  // 3. David's Eye Scan
+  // 2. David's Eye Scan
   {
     url: M('davids_eye_-_scan.glb'),
     size: 0.95,
@@ -45,7 +34,7 @@ export const PROPS = [
     look: SCULPT
   },
 
-  // 4. Eye Sculpt
+  // 3. Eye Sculpt
   {
     url: M('eye_sculpt_2.glb'),
     size: 1.9,
@@ -57,7 +46,7 @@ export const PROPS = [
     look: SCULPT
   },
 
-  // 5. Mannequin Head
+  // 4. Mannequin Head
   {
     url: M('mannequin_head.glb'),
     size: 3.9,
@@ -70,7 +59,7 @@ export const PROPS = [
     look: SCULPT
   },
 
-  // 6. Woman Head
+  // 5. Woman Head
   {
     url: M('woman_head (1).glb'),
     size: 2.1,
