@@ -20,8 +20,11 @@ function Model({ url, onReady }) {
   const k = useMemo(() => {
     const b = new THREE.Box3().setFromObject(scene)
     const z = b.getSize(new THREE.Vector3())
+
     scene.position.sub(b.getCenter(new THREE.Vector3()))
+
     console.log('[VISION] Model dimensions:', url, z)
+
     return 1 / Math.max(z.x, z.y, z.z, 1e-6)
   }, [scene, url])
 
@@ -50,12 +53,19 @@ function Model({ url, onReady }) {
     onReady?.()
   }, [url])
 
-  return <group scale={k}><primitive object={scene} /></group>
+  return (
+    <group scale={k}>
+      <primitive object={scene} />
+    </group>
+  )
 }
 
 function Rig() {
   useFrame(({ camera, size }, dt) => {
-    store.p = RM ? store.target : THREE.MathUtils.damp(store.p, store.target, 5, dt)
+    store.p = RM
+      ? store.target
+      : THREE.MathUtils.damp(store.p, store.target, 5, dt)
+
     const p = store.p
 
     camera.position.set(
@@ -92,7 +102,10 @@ function Glasses({ onReady }) {
     const ax = store.ax
     const t = RM ? 0 : clock.elapsedTime
 
-    rv.current = Math.min(1, rv.current + Math.min(dt, .05) * .9)
+    rv.current = Math.min(
+      1,
+      rv.current + Math.min(dt, .05) * .9
+    )
 
     g.position.set(
       kf(p, GK.x) * ax,
@@ -101,7 +114,9 @@ function Glasses({ onReady }) {
     )
 
     g.scale.setScalar(
-      kf(p, GK.s) * Math.max(.6, ax) * (.8 + .2 * ease(rv.current))
+      kf(p, GK.s) *
+      Math.max(.6, ax) *
+      (.8 + .2 * ease(rv.current))
     )
 
     g.rotation.set(
@@ -112,10 +127,13 @@ function Glasses({ onReady }) {
 
     g.updateMatrixWorld(true)
 
-    const o = ease(clamp(p < .78 ? (p - .72) / .05 : (.86 - p) / .04))
+    const o = ease(
+      clamp(p < .78 ? (p - .72) / .05 : (.86 - p) / .04)
+    )
 
     store.an.forEach((el, i) => {
       if (!el) return
+
       el.style.opacity = o
 
       if (o > 0) {
@@ -123,8 +141,11 @@ function Glasses({ onReady }) {
         g.localToWorld(V)
         V.project(camera)
 
-        el.style.left = (V.x * .5 + .5) * innerWidth + 'px'
-        el.style.top = (-V.y * .5 + .5) * innerHeight + 'px'
+        el.style.left =
+          (V.x * .5 + .5) * innerWidth + 'px'
+
+        el.style.top =
+          (-V.y * .5 + .5) * innerHeight + 'px'
       }
     })
   })
@@ -140,41 +161,151 @@ function Prop({ o, onReady }) {
   const ref = useRef()
   const rv = useRef(RM ? 1 : 0)
 
-  useFrame(({ clock }, dt) => {
+  const wasVisible = useRef(false)
+  const entryStart = useRef(0)
+
+  const pointerSmooth = useRef({
+    x: 0,
+    y: 0
+  })
+
+  useFrame(({ clock, pointer }, dt) => {
     const g = ref.current
     if (!g) return
 
-    rv.current = Math.min(1, rv.current + Math.min(dt, .05) * 1.1)
+    rv.current = Math.min(
+      1,
+      rv.current + Math.min(dt, .05) * 1.1
+    )
 
     const p = store.p
     const d = o.at - p
     const a = Math.abs(d)
 
-    g.visible = a < .2
-    if (!g.visible) return
+    const visible = a < .2
 
-    const ax = store.ax
-    const f = Math.min(1, ease(1 - a / .2))
-    const t = RM ? 0 : clock.elapsedTime
+    g.visible = visible
 
+    if (!visible) {
+      wasVisible.current = false
+      return
+    }
+
+    const now = clock.elapsedTime
+    const t = RM ? 0 : now
+
+    // Запоминаем момент появления модели
+    if (!wasVisible.current) {
+      entryStart.current = now
+      wasVisible.current = true
+    }
+
+    // Прогресс анимации появления
+    const entry = RM
+      ? 1
+      : clamp((now - entryStart.current) / .85)
+
+    // Мягкий перелёт и затухание
+    const decay = Math.exp(-4.5 * entry)
+
+    const bounce = RM
+      ? 1
+      : 1 + .075 *
+        Math.sin(entry * Math.PI * 2) *
+        decay
+
+    const settle = RM
+      ? 0
+      : Math.sin(entry * Math.PI * 2) *
+        Math.exp(-4 * entry) *
+        .025
+
+    // Параметры индивидуального движения
+    const floating = o.float || {}
+
+    const floatAmount = floating.amount || 0
+    const floatSpeed = floating.speed || .6
+    const phase = floating.phase || 0
+
+    const floatY = RM
+      ? 0
+      : Math.sin(t * floatSpeed + phase) * floatAmount
+
+    const floatX = RM
+      ? 0
+      : Math.cos(t * floatSpeed * .7 + phase) *
+        floatAmount * .3
+
+    const floatZ = RM
+      ? 0
+      : Math.sin(t * floatSpeed * .8 + phase) *
+        floatAmount * .2
+
+    // Положение с учётом парения и инерции
     g.position.set(
-      o.x * ax,
-      d * 16 * o.spd,
-      o.z
+      o.x * store.ax + floatX,
+      d * 16 * o.spd + floatY + settle,
+      o.z + floatZ
     )
+
+    // Плавное появление с небольшим overshoot
+    const f = Math.min(1, ease(1 - a / .2))
 
     g.scale.setScalar(
-      o.size * Math.max(.6, ax) * f * ease(rv.current)
+      o.size *
+      Math.max(.6, store.ax) *
+      f *
+      ease(rv.current) *
+      bounce
     )
 
-    // Плавная анимация глаз и фиксированный поворот голов
+    // Плавное следование за курсором
+    const targetX = RM ? 0 : pointer.x
+    const targetY = RM ? 0 : pointer.y
+
+    pointerSmooth.current.x = THREE.MathUtils.damp(
+      pointerSmooth.current.x,
+      targetX,
+      3.5,
+      dt
+    )
+
+    pointerSmooth.current.y = THREE.MathUtils.damp(
+      pointerSmooth.current.y,
+      targetY,
+      3.5,
+      dt
+    )
+
+    // Индивидуальные микродвижения
     const anim = o.anim
-    const speed = anim?.speed || 1
+    const speed = anim?.speed || floatSpeed
+
+    const animX = RM || !anim
+      ? 0
+      : Math.sin(t * speed) * (anim.x || 0)
+
+    const animY = RM || !anim
+      ? 0
+      : Math.sin(t * speed * .8) * (anim.y || 0)
+
+    const animZ = RM || !anim
+      ? 0
+      : Math.sin(t * speed * .65) * (anim.z || 0)
+
+    // Реакция поворота на курсор
+    const cursorPower = RM ? 0 : (o.cursor || 0)
 
     g.rotation.set(
-      (o.rx || 0) + (anim ? Math.sin(t * speed) * anim.x : 0),
-      (o.ry || 0) + (anim ? Math.sin(t * speed * .8) * anim.y : 0),
-      (o.rz || 0) + (anim ? Math.sin(t * speed * .65) * anim.z : 0)
+      (o.rx || 0) +
+        animX -
+        pointerSmooth.current.y * cursorPower,
+
+      (o.ry || 0) +
+        animY +
+        pointerSmooth.current.x * cursorPower,
+
+      (o.rz || 0) + animZ
     )
   })
 
@@ -193,7 +324,11 @@ export default function Scene() {
   const finish = () => setDone((v) => v + 1)
 
   useEffect(() => {
-    if (!ready || started.length - done >= PARALLEL || started.length >= PROPS.length) {
+    if (
+      !ready ||
+      started.length - done >= PARALLEL ||
+      started.length >= PROPS.length
+    ) {
       return
     }
 
@@ -209,6 +344,7 @@ export default function Scene() {
     if (next === undefined) return
 
     console.log('[VISION] Starting:', PROPS[next].url)
+
     setStarted((s) => [...s, next])
   }, [ready, started, done])
 
@@ -227,6 +363,7 @@ export default function Scene() {
           position={[0, 5, -5]}
           scale={[10, 4, 1]}
         />
+
         <Lightformer
           form="rect"
           intensity={2}
@@ -234,6 +371,7 @@ export default function Scene() {
           rotation-y={Math.PI / 2}
           scale={[3, 6, 1]}
         />
+
         <Lightformer
           form="rect"
           intensity={2}
