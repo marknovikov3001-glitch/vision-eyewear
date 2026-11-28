@@ -27,13 +27,13 @@ export const PROPS = [
   },
   {
     url: M('mannequin_head.glb'),
-    size: 2.5, at: 0.57, x: 0, z: 0,
-    spd: 0.8, ry: 0, turn: 0, look: SCULPT
+    size: 2.8, at: 0.57, x: -2.2, z: -0.5,
+    spd: 0.8, ry: 0.35, turn: 2.5, look: SCULPT
   },
   {
     url: M('woman_head (1).glb'),
-    size: 2.1, at: 0.62, x: 0, z: 0,
-    spd: 1.0, ry: 0, turn: 0, look: SCULPT
+    size: 2.4, at: 0.72, x: 2.2, z: -0.5,
+    spd: 0.9, ry: -0.35, turn: -2.5, look: SCULPT
   }
 ]
 
