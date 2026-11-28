@@ -1,4 +1,3 @@
-
 const M = (f) => `/models/${f}`
 
 export const GLASSES = M('glasses.glb')
@@ -19,11 +18,15 @@ export const PROPS = [
     spd: 1.0,
     ry: 0.12,
     anim: {
-      x: 0.09, y: 0.14, z: 0.06,
+      x: 0.09,
+      y: 0.14,
+      z: 0.06,
       speed: 0.65
     },
     float: {
-      amount: 0.12, speed: 0.65, phase: 0.3
+      amount: 0.12,
+      speed: 0.65,
+      phase: 0.3
     },
     cursor: 0.36,
     look: SCULPT
@@ -37,11 +40,15 @@ export const PROPS = [
     spd: 1.5,
     ry: 0.12,
     anim: {
-      x: 0.07, y: 0.13, z: 0.05,
+      x: 0.07,
+      y: 0.13,
+      z: 0.05,
       speed: 0.9
     },
     float: {
-      amount: 0.10, speed: 0.85, phase: 2.0
+      amount: 0.10,
+      speed: 0.85,
+      phase: 2.0
     },
     cursor: 0.34,
     look: SCULPT
@@ -55,11 +62,15 @@ export const PROPS = [
     spd: 1.2,
     ry: 0.12,
     anim: {
-      x: 0.08, y: 0.14, z: 0.06,
+      x: 0.08,
+      y: 0.14,
+      z: 0.06,
       speed: 0.75
     },
     float: {
-      amount: 0.13, speed: 0.72, phase: 4.0
+      amount: 0.13,
+      speed: 0.72,
+      phase: 4.0
     },
     cursor: 0.38,
     look: SCULPT
@@ -73,11 +84,15 @@ export const PROPS = [
     spd: 0.9,
     ry: 0.45,
     anim: {
-      x: 0.035, y: 0.075, z: 0.025,
+      x: 0.035,
+      y: 0.075,
+      z: 0.025,
       speed: 0.42
     },
     float: {
-      amount: 0.075, speed: 0.42, phase: 1.2
+      amount: 0.075,
+      speed: 0.42,
+      phase: 1.2
     },
     cursor: 0.30,
     look: SCULPT
@@ -91,16 +106,50 @@ export const PROPS = [
     spd: 0.8,
     ry: -2.0,
     anim: {
-      x: 0.03, y: 0.065, z: 0.02,
+      x: 0.03,
+      y: 0.065,
+      z: 0.02,
       speed: 0.36
     },
     float: {
-      amount: 0.08, speed: 0.48, phase: 3.3
+      amount: 0.08,
+      speed: 0.48,
+      phase: 3.3
     },
     cursor: 0.30,
     look: SCULPT
   }
 ]
+
+// Approximate focus points in the normalized glasses model.
+// These can be fine-tuned after testing the real GLB in the browser.
+export const PART_VIEWS = {
+  frame: {
+    target: [0, 0, 0],
+    rotation: [0, 0, 0],
+    zoom: 1
+  },
+  lenses: {
+    target: [0, 0, 0],
+    rotation: [0, 0.025, 0],
+    zoom: 1.28
+  },
+  hinge: {
+    target: [0.39, 0.025, 0.015],
+    rotation: [0, -0.16, 0],
+    zoom: 1.9
+  },
+  temple: {
+    target: [0.43, 0.015, -0.24],
+    rotation: [0.02, 0.48, 0],
+    zoom: 1.55
+  },
+  nosepads: {
+    target: [0, -0.015, 0.045],
+    rotation: [-0.10, 0, 0],
+    zoom: 2.05
+  }
+}
 
 export const GK = {
   x: [[0, 0], [0.2, 2.5], [0.45, -2.6], [0.62, 2.4], [0.78, 0], [1, 0]],
