@@ -10,102 +10,38 @@ const SCULPT = {
 }
 
 export const PROPS = [
-  // 1. Anatomy Study
   {
     url: M('anatomy_study_-_eyes.glb'),
-    size: 1.7,
-    at: 0.27,
-    x: -2.7,
-    z: -1,
-    spd: 1.0,
-    rs: 7,
-    look: SCULPT
+    size: 1.7, at: 0.27, x: -2.7, z: -1,
+    spd: 1.0, rs: 7, look: SCULPT
   },
-
-  // 2. David's Eye Scan
   {
     url: M('davids_eye_-_scan.glb'),
-    size: 0.95,
-    at: 0.35,
-    x: -0.6,
-    z: 1.5,
-    spd: 1.5,
-    rs: 9,
-    look: SCULPT
+    size: 0.95, at: 0.35, x: -0.6, z: 1.5,
+    spd: 1.5, rs: 9, look: SCULPT
   },
-
-  // 3. Eye Sculpt
   {
     url: M('eye_sculpt_2.glb'),
-    size: 1.9,
-    at: 0.44,
-    x: -3.1,
-    z: -0.5,
-    spd: 1.2,
-    rs: -6,
-    look: SCULPT
+    size: 1.9, at: 0.44, x: -3.1, z: -0.5,
+    spd: 1.2, rs: -6, look: SCULPT
   },
-
-  // 4. Mannequin Head
   {
     url: M('mannequin_head.glb'),
-    size: 3.9,
-    at: 0.57,
-    x: -2.4,
-    z: -2,
-    spd: 0.8,
-    ry: 0.5,
-    turn: 2.5,
-    look: SCULPT
+    size: 2.5, at: 0.57, x: 0, z: 0,
+    spd: 0.8, ry: 0, turn: 0, look: SCULPT
   },
-
-  // 5. Woman Head
   {
     url: M('woman_head (1).glb'),
-    size: 2.1,
-    at: 0.62,
-    x: 2.6,
-    z: 0,
-    spd: 1.6,
-    ry: -0.5,
-    turn: -2.5,
-    look: SCULPT
+    size: 2.1, at: 0.62, x: 0, z: 0,
+    spd: 1.0, ry: 0, turn: 0, look: SCULPT
   }
 ]
 
 export const GK = {
-  x: [
-    [0, 0],
-    [0.2, 2.5],
-    [0.45, -2.6],
-    [0.62, 2.4],
-    [0.78, 0],
-    [1, 0]
-  ],
-  y: [
-    [0, 0.1],
-    [0.2, -1.2],
-    [0.45, 0.9],
-    [0.62, -0.6],
-    [0.78, 0],
-    [1, 0.2]
-  ],
-  s: [
-    [0, 3.4],
-    [0.2, 1.5],
-    [0.45, 1.3],
-    [0.62, 1.0],
-    [0.78, 3.2],
-    [1, 3.8]
-  ],
-  r: [
-    [0, -0.5],
-    [0.2, 1.6],
-    [0.45, 3.1],
-    [0.62, 4.4],
-    [0.78, 6.3],
-    [1, 9.4]
-  ]
+  x: [[0, 0], [0.2, 2.5], [0.45, -2.6], [0.62, 2.4], [0.78, 0], [1, 0]],
+  y: [[0, 0.1], [0.2, -1.2], [0.45, 0.9], [0.62, -0.6], [0.78, 0], [1, 0.2]],
+  s: [[0, 3.4], [0.2, 1.5], [0.45, 1.3], [0.62, 1.0], [0.78, 3.2], [1, 3.8]],
+  r: [[0, -0.5], [0.2, 1.6], [0.45, 3.1], [0.62, 4.4], [0.78, 6.3], [1, 9.4]]
 }
 
 export const WIN = [
