@@ -126,6 +126,15 @@ function Rig() {
 const V = new THREE.Vector3()
 const VIEW_FOCUS = new THREE.Vector3()
 
+function dampAngle(current, target, smoothing, dt) {
+  const delta = THREE.MathUtils.euclideanModulo(
+    target - current + Math.PI,
+    Math.PI * 2
+  ) - Math.PI
+
+  return current + delta * (1 - Math.exp(-smoothing * dt))
+}
+
 const ANCHORS = [
   new THREE.Vector3(-0.46, 0.02, 0),
   new THREE.Vector3(0.14, -0.03, 0)
@@ -162,14 +171,32 @@ function Glasses({ onReady }) {
       (0.8 + 0.2 * ease(rv.current))
     )
 
-    g.rotation.set(
-      Math.sin(p * 9) * 0.12,
-      kf(p, GK.r) + store.drag + Math.sin(t * 0.6) * 0.12,
-      0
-    )
+    // During component inspection, remove the scroll-driven parent rotation.
+    // This makes every component view an absolute target, not an extra turn
+    // added on top of whatever angle the glasses had before the click.
+    if (store.explorerOpen) {
+      g.rotation.x = RM
+        ? 0
+        : dampAngle(g.rotation.x, 0, 7, dt)
+      g.rotation.y = RM
+        ? store.drag
+        : dampAngle(g.rotation.y, store.drag, 7, dt)
+      g.rotation.z = RM
+        ? 0
+        : dampAngle(g.rotation.z, 0, 7, dt)
+    } else {
+      g.rotation.set(
+        Math.sin(p * 9) * 0.12,
+        kf(p, GK.r) + store.drag + Math.sin(t * 0.6) * 0.12,
+        0
+      )
+    }
 
-    // Smoothly move the glasses toward the selected component.
-    const view = PART_VIEWS[store.activePart] || PART_VIEWS.frame
+    // While the menu is closed, return to the clean front view.
+    // While it is open, the selected component has its own absolute pose.
+    const view = store.explorerOpen
+      ? (PART_VIEWS[store.activePart] || PART_VIEWS.frame)
+      : PART_VIEWS.frame
     const targetRotation = view.rotation || [0, 0, 0]
     const speed = 5.5
 
@@ -177,13 +204,13 @@ function Glasses({ onReady }) {
       viewGroup.rotation.set(...targetRotation)
       viewGroup.scale.setScalar(view.zoom)
     } else {
-      viewGroup.rotation.x = THREE.MathUtils.damp(
+      viewGroup.rotation.x = dampAngle(
         viewGroup.rotation.x, targetRotation[0], speed, dt
       )
-      viewGroup.rotation.y = THREE.MathUtils.damp(
+      viewGroup.rotation.y = dampAngle(
         viewGroup.rotation.y, targetRotation[1], speed, dt
       )
-      viewGroup.rotation.z = THREE.MathUtils.damp(
+      viewGroup.rotation.z = dampAngle(
         viewGroup.rotation.z, targetRotation[2], speed, dt
       )
 
