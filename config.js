@@ -18,24 +18,16 @@ export const PROPS = [
     z: -1.5,
     spd: 1.0,
     ry: 0.12,
-
     anim: {
-      x: 0.09,
-      y: 0.14,
-      z: 0.06,
+      x: 0.09, y: 0.14, z: 0.06,
       speed: 0.65
     },
-
     float: {
-      amount: 0.12,
-      speed: 0.65,
-      phase: 0.3
+      amount: 0.12, speed: 0.65, phase: 0.3
     },
-
-    cursor: 0.15,
+    cursor: 0.36,
     look: SCULPT
   },
-
   {
     url: M('davids_eye_-_scan.glb'),
     size: 0.95,
@@ -44,24 +36,16 @@ export const PROPS = [
     z: 2.5,
     spd: 1.5,
     ry: 0.12,
-
     anim: {
-      x: 0.07,
-      y: 0.13,
-      z: 0.05,
+      x: 0.07, y: 0.13, z: 0.05,
       speed: 0.9
     },
-
     float: {
-      amount: 0.10,
-      speed: 0.85,
-      phase: 2.0
+      amount: 0.10, speed: 0.85, phase: 2.0
     },
-
-    cursor: 0.14,
+    cursor: 0.34,
     look: SCULPT
   },
-
   {
     url: M('eye_sculpt_2.glb'),
     size: 1.9,
@@ -70,24 +54,16 @@ export const PROPS = [
     z: -1.0,
     spd: 1.2,
     ry: 0.12,
-
     anim: {
-      x: 0.08,
-      y: 0.14,
-      z: 0.06,
+      x: 0.08, y: 0.14, z: 0.06,
       speed: 0.75
     },
-
     float: {
-      amount: 0.13,
-      speed: 0.72,
-      phase: 4.0
+      amount: 0.13, speed: 0.72, phase: 4.0
     },
-
-    cursor: 0.17,
+    cursor: 0.38,
     look: SCULPT
   },
-
   {
     url: M('woman_head (1).glb'),
     size: 2.4,
@@ -96,24 +72,16 @@ export const PROPS = [
     z: -1.5,
     spd: 0.9,
     ry: 0.45,
-
     anim: {
-      x: 0.035,
-      y: 0.075,
-      z: 0.025,
+      x: 0.035, y: 0.075, z: 0.025,
       speed: 0.42
     },
-
     float: {
-      amount: 0.075,
-      speed: 0.42,
-      phase: 1.2
+      amount: 0.075, speed: 0.42, phase: 1.2
     },
-
-    cursor: 0.13,
+    cursor: 0.30,
     look: SCULPT
   },
-
   {
     url: M('mannequin_head.glb'),
     size: 2.8,
@@ -122,21 +90,14 @@ export const PROPS = [
     z: -1.5,
     spd: 0.8,
     ry: -2.0,
-
     anim: {
-      x: 0.03,
-      y: 0.065,
-      z: 0.02,
+      x: 0.03, y: 0.065, z: 0.02,
       speed: 0.36
     },
-
     float: {
-      amount: 0.08,
-      speed: 0.48,
-      phase: 3.3
+      amount: 0.08, speed: 0.48, phase: 3.3
     },
-
-    cursor: 0.13,
+    cursor: 0.30,
     look: SCULPT
   }
 ]
