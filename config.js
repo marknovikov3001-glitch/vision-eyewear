@@ -19,34 +19,56 @@ export const PROPS = [
   {
     url: M('anatomy_study_-_eyes.glb'),
     size: 1.7, at: 0.27, x: -3.8, z: -1.5,
-    spd: 1.0, rs: 7, ry: 0.12,
+    spd: 1.0, ry: 0.12,
+
     anim: { ...EYE_ANIM, speed: 0.65 },
+    float: { amount: 0.035, speed: 0.65, phase: 0.3 },
+    cursor: 0.035,
+
     look: SCULPT
   },
   {
     url: M('davids_eye_-_scan.glb'),
     size: 0.95, at: 0.35, x: -1.0, z: 2.5,
-    spd: 1.5, rs: 9, ry: 0.12,
-    anim: { ...EYE_ANIM, speed: 0.85 },
+    spd: 1.5, ry: 0.12,
+
+    anim: { x: 0.025, y: 0.045, z: 0.02, speed: 0.9 },
+    float: { amount: 0.025, speed: 0.85, phase: 2.0 },
+    cursor: 0.03,
+
     look: SCULPT
   },
   {
     url: M('eye_sculpt_2.glb'),
     size: 1.9, at: 0.44, x: -3.8, z: -1.0,
-    spd: 1.2, rs: -6, ry: 0.12,
-    anim: { ...EYE_ANIM, speed: 0.75 },
+    spd: 1.2, ry: 0.12,
+
+    anim: { x: 0.03, y: 0.05, z: 0.025, speed: 0.75 },
+    float: { amount: 0.04, speed: 0.72, phase: 4.0 },
+    cursor: 0.04,
+
     look: SCULPT
   },
   {
     url: M('woman_head (1).glb'),
     size: 2.4, at: 0.57, x: -3.2, z: -1.5,
     spd: 0.9, ry: 0.45,
+
+    anim: { x: 0.016, y: 0.028, z: 0.012, speed: 0.42 },
+    float: { amount: 0.022, speed: 0.42, phase: 1.2 },
+    cursor: 0.035,
+
     look: SCULPT
   },
   {
     url: M('mannequin_head.glb'),
     size: 2.8, at: 0.72, x: 3.2, z: -1.5,
     spd: 0.8, ry: -2.0,
+
+    anim: { x: 0.012, y: 0.024, z: 0.01, speed: 0.36 },
+    float: { amount: 0.025, speed: 0.48, phase: 3.3 },
+    cursor: 0.03,
+
     look: SCULPT
   }
 ]
