@@ -61,12 +61,18 @@ export default function App() {
   useEffect(() => {
     store.an = [a1.current, a2.current]
     store.activePart = 'frame'
+    store.explorerOpen = false
 
     const ctx = gsap.context(() => {
       const upd = (s) => {
         store.target = s.progress
 
         const showExplorer = s.progress > 0.72 && s.progress < 0.865
+        if (showExplorer && !store.explorerOpen) {
+          store.drag = 0
+          store.dn = false
+        }
+        store.explorerOpen = showExplorer
         setExplorerOpen(showExplorer)
         document.body.classList.toggle('explorer-active', showExplorer)
 
@@ -155,6 +161,7 @@ export default function App() {
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
       document.body.classList.remove('explorer-active')
+      store.explorerOpen = false
     }
   }, [])
 
@@ -162,6 +169,7 @@ export default function App() {
     setActivePart(id)
     store.activePart = id
     store.drag = 0
+    store.dn = false
   }
 
   const toEnd = () => {
