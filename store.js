@@ -3,15 +3,17 @@ export const RM =
   typeof matchMedia !== 'undefined' &&
   matchMedia('(prefers-reduced-motion: reduce)').matches
 
-console.log('[VISION] Reduced motion:', RM)
-
 export const store = {
   p: 0,
   target: 0,
   ax: 1,
   drag: 0,
   dn: false,
-  an: []
+  an: [],
+  cursor: {
+    x: 0,
+    y: 0
+  }
 }
 
 export const ease = (t) => t * t * (3 - 2 * t)
@@ -24,9 +26,8 @@ export function kf(p, K) {
       const a = K[i - 1]
       const b = K[i]
 
-      return a[1] + (b[1] - a[1]) * ease(
-        (p - a[0]) / (b[0] - a[0])
-      )
+      return a[1] + (b[1] - a[1]) *
+        ease((p - a[0]) / (b[0] - a[0]))
     }
   }
 
