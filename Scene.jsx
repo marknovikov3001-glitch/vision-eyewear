@@ -74,6 +74,7 @@ function Rig() {
 }
 
 const V = new THREE.Vector3()
+
 const ANCHORS = [
   new THREE.Vector3(-.46, .02, 0),
   new THREE.Vector3(.14, -.03, 0)
@@ -153,25 +154,18 @@ function Prop({ o, onReady }) {
     if (!g.visible) return
 
     const ax = store.ax
-    const f = Math.min(1, ease(1 - a / .2) * 1.6)
+    const f = Math.min(1, ease(1 - a / .2))
     const t = RM ? 0 : clock.elapsedTime
 
     g.position.set(o.x * ax, d * 16 * o.spd, o.z)
     g.scale.setScalar(o.size * Math.max(.6, ax) * f * ease(rv.current))
 
-    if (o.turn != null) {
-      g.rotation.set(
-        Math.sin(p * 3 + o.x) * .08,
-        (o.ry || 0) + d * o.turn + Math.sin(t * .4) * .06,
-        .02 * o.x
-      )
-    } else {
-      g.rotation.set(
-        Math.sin(p * 6 + o.x) * .35,
-        p * o.rs + t * .2,
-        .1 * o.x
-      )
-    }
+    // Фиксированный разворот модели
+    g.rotation.set(
+      0,
+      o.ry ?? 0,
+      0
+    )
   })
 
   return (
