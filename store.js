@@ -1,4 +1,3 @@
-
 export const RM =
   typeof matchMedia !== 'undefined' &&
   matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -10,10 +9,8 @@ export const store = {
   drag: 0,
   dn: false,
   an: [],
-  cursor: {
-    x: 0,
-    y: 0
-  }
+  cursor: { x: 0, y: 0 },
+  activePart: 'frame'
 }
 
 export const ease = (t) => t * t * (3 - 2 * t)
@@ -26,8 +23,9 @@ export function kf(p, K) {
       const a = K[i - 1]
       const b = K[i]
 
-      return a[1] + (b[1] - a[1]) *
-        ease((p - a[0]) / (b[0] - a[0]))
+      return a[1] + (b[1] - a[1]) * ease(
+        (p - a[0]) / (b[0] - a[0])
+      )
     }
   }
 
