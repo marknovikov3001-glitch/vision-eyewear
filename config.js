@@ -46,7 +46,7 @@ export const PROPS = [
   {
     url: M('mannequin_head.glb'),
     size: 2.8, at: 0.72, x: 3.2, z: -1.5,
-    spd: 0.8, ry: -0.65,
+    spd: 0.8, ry: -2.0,
     look: SCULPT
   }
 ]
