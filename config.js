@@ -9,21 +9,33 @@ const SCULPT = {
   env: 0.75
 }
 
+const EYE_ANIM = {
+  x: 0.035,
+  y: 0.055,
+  z: 0.025
+}
+
 export const PROPS = [
   {
     url: M('anatomy_study_-_eyes.glb'),
     size: 1.7, at: 0.27, x: -3.8, z: -1.5,
-    spd: 1.0, rs: 7, look: SCULPT
+    spd: 1.0, rs: 7, ry: 0.12,
+    anim: { ...EYE_ANIM, speed: 0.65 },
+    look: SCULPT
   },
   {
     url: M('davids_eye_-_scan.glb'),
     size: 0.95, at: 0.35, x: -1.0, z: 2.5,
-    spd: 1.5, rs: 9, look: SCULPT
+    spd: 1.5, rs: 9, ry: 0.12,
+    anim: { ...EYE_ANIM, speed: 0.85 },
+    look: SCULPT
   },
   {
     url: M('eye_sculpt_2.glb'),
     size: 1.9, at: 0.44, x: -3.8, z: -1.0,
-    spd: 1.2, rs: -6, look: SCULPT
+    spd: 1.2, rs: -6, ry: 0.12,
+    anim: { ...EYE_ANIM, speed: 0.75 },
+    look: SCULPT
   },
   {
     url: M('woman_head (1).glb'),
