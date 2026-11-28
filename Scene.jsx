@@ -105,12 +105,28 @@ function Rig() {
       : THREE.MathUtils.damp(store.p, store.target, 5, dt)
 
     const p = store.p
+    const menuOpen = store.explorerOpen
 
-    camera.position.set(
-      Math.sin(p * 5) * 0.8,
-      Math.cos(p * 3.2) * 0.35,
-      9 - 1.4 * Math.sin(p * Math.PI)
-    )
+    // In the component explorer, keep the camera directly in front of
+    // the glasses. Outside the explorer, restore the original scroll path.
+    const targetX = menuOpen ? 0 : Math.sin(p * 5) * 0.8
+    const targetY = menuOpen ? 0 : Math.cos(p * 3.2) * 0.35
+    const targetZ = menuOpen ? 9 : 9 - 1.4 * Math.sin(p * Math.PI)
+
+    if (RM) {
+      camera.position.set(targetX, targetY, targetZ)
+    } else {
+      const cameraSpeed = menuOpen ? 7 : 9
+      camera.position.x = THREE.MathUtils.damp(
+        camera.position.x, targetX, cameraSpeed, dt
+      )
+      camera.position.y = THREE.MathUtils.damp(
+        camera.position.y, targetY, cameraSpeed, dt
+      )
+      camera.position.z = THREE.MathUtils.damp(
+        camera.position.z, targetZ, cameraSpeed, dt
+      )
+    }
 
     camera.lookAt(0, 0, 0)
     store.ax = Math.min(1, size.width / size.height)
@@ -153,52 +169,77 @@ function Glasses({ onReady }) {
     const p = store.p
     const ax = store.ax
     const t = RM ? 0 : clock.elapsedTime
+    const menuOpen = store.explorerOpen
 
     rv.current = Math.min(
       1,
       rv.current + Math.min(dt, 0.05) * 0.9
     )
 
-    g.position.set(
-      kf(p, GK.x) * ax,
-      kf(p, GK.y) + Math.sin(t * 0.8) * 0.06,
-      0
-    )
+    // Scroll transforms are used during the story. In the explorer,
+    // bring the complete glasses group to a consistent centered pose.
+    const targetPosition = menuOpen
+      ? [0, 0, 0]
+      : [
+          kf(p, GK.x) * ax,
+          kf(p, GK.y) + Math.sin(t * 0.8) * 0.06,
+          0
+        ]
 
-    g.scale.setScalar(
-      kf(p, GK.s) *
-      Math.max(0.6, ax) *
-      (0.8 + 0.2 * ease(rv.current))
-    )
+    const targetScale = menuOpen
+      ? 3.2 * Math.max(0.6, ax)
+      : kf(p, GK.s) * Math.max(0.6, ax) *
+        (0.8 + 0.2 * ease(rv.current))
 
-    // During component inspection, remove the scroll-driven parent rotation.
-    // This makes every component view an absolute target, not an extra turn
-    // added on top of whatever angle the glasses had before the click.
-    if (store.explorerOpen) {
-      g.rotation.x = RM
-        ? 0
-        : dampAngle(g.rotation.x, 0, 7, dt)
-      g.rotation.y = RM
-        ? store.drag
-        : dampAngle(g.rotation.y, store.drag, 7, dt)
-      g.rotation.z = RM
-        ? 0
-        : dampAngle(g.rotation.z, 0, 7, dt)
+    const targetParentRotation = menuOpen
+      ? [0, 0, 0]
+      : [
+          Math.sin(p * 9) * 0.12,
+          kf(p, GK.r) + store.drag + Math.sin(t * 0.6) * 0.12,
+          0
+        ]
+
+    if (RM) {
+      g.position.set(...targetPosition)
+      g.scale.setScalar(targetScale)
+      g.rotation.set(...targetParentRotation)
     } else {
-      g.rotation.set(
-        Math.sin(p * 9) * 0.12,
-        kf(p, GK.r) + store.drag + Math.sin(t * 0.6) * 0.12,
-        0
+      const transformSpeed = menuOpen ? 7 : 10
+
+      g.position.x = THREE.MathUtils.damp(
+        g.position.x, targetPosition[0], transformSpeed, dt
+      )
+      g.position.y = THREE.MathUtils.damp(
+        g.position.y, targetPosition[1], transformSpeed, dt
+      )
+      g.position.z = THREE.MathUtils.damp(
+        g.position.z, targetPosition[2], transformSpeed, dt
+      )
+
+      const nextScale = THREE.MathUtils.damp(
+        g.scale.x, targetScale, transformSpeed, dt
+      )
+      g.scale.setScalar(nextScale)
+
+      g.rotation.x = dampAngle(
+        g.rotation.x, targetParentRotation[0], transformSpeed, dt
+      )
+      g.rotation.y = dampAngle(
+        g.rotation.y, targetParentRotation[1], transformSpeed, dt
+      )
+      g.rotation.z = dampAngle(
+        g.rotation.z, targetParentRotation[2], transformSpeed, dt
       )
     }
 
-    // While the menu is closed, return to the clean front view.
-    // While it is open, the selected component has its own absolute pose.
-    const view = store.explorerOpen
+    // Each menu button selects an absolute local view, always relative
+    // to the same front-facing camera and neutral parent transform.
+    const view = menuOpen
       ? (PART_VIEWS[store.activePart] || PART_VIEWS.frame)
       : PART_VIEWS.frame
+
     const targetRotation = view.rotation || [0, 0, 0]
-    const speed = 5.5
+    const speed = menuOpen ? 6.5 : 5.5
 
     if (RM) {
       viewGroup.rotation.set(...targetRotation)
