@@ -11,6 +11,52 @@ const PARALLEL = 3
 
 useGLTF.preload(GLASSES)
 
+function CursorTracker() {
+  const gl = useThree((s) => s.gl)
+
+  useEffect(() => {
+    const canvas = gl.domElement
+
+    const update = (event) => {
+      const rect = canvas.getBoundingClientRect()
+
+      const inside =
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom
+
+      if (!inside) {
+        store.cursor.x = 0
+        store.cursor.y = 0
+        return
+      }
+
+      store.cursor.x =
+        ((event.clientX - rect.left) / rect.width) * 2 - 1
+
+      store.cursor.y =
+        1 - ((event.clientY - rect.top) / rect.height) * 2
+    }
+
+    const reset = () => {
+      store.cursor.x = 0
+      store.cursor.y = 0
+    }
+
+    window.addEventListener('pointermove', update, { passive: true })
+    window.addEventListener('blur', reset)
+
+    return () => {
+      window.removeEventListener('pointermove', update)
+      window.removeEventListener('blur', reset)
+      reset()
+    }
+  }, [gl])
+
+  return null
+}
+
 function Model({ url, onReady }) {
   const { scene } = useGLTF(url)
   const gl = useThree((s) => s.gl)
@@ -166,12 +212,9 @@ function Prop({ o, onReady }) {
   const wasVisible = useRef(false)
   const entryStart = useRef(0)
 
-  const pointerSmooth = useRef({
-    x: 0,
-    y: 0
-  })
+  const pointerSmooth = useRef({ x: 0, y: 0 })
 
-  useFrame(({ clock, pointer }, dt) => {
+  useFrame(({ clock }, dt) => {
     const g = ref.current
     if (!g) return
 
@@ -196,7 +239,6 @@ function Prop({ o, onReady }) {
     const now = clock.elapsedTime
     const t = RM ? 0 : now
 
-    // Фиксируем начало появления модели
     if (!wasVisible.current) {
       entryStart.current = now
       wasVisible.current = true
@@ -206,7 +248,7 @@ function Prop({ o, onReady }) {
       ? 1
       : Math.max(0, now - entryStart.current)
 
-    // Пружинное движение при появлении
+    // Инерция при появлении
     const entryScale = RM
       ? 1
       : 1 + .14 * Math.exp(-4.2 * elapsed) *
@@ -217,7 +259,7 @@ function Prop({ o, onReady }) {
       : .10 * Math.exp(-4 * elapsed) *
         Math.sin(elapsed * 11)
 
-    // Индивидуальное парение
+    // Парение
     const floating = o.float || {}
 
     const amount = floating.amount || 0
@@ -238,7 +280,6 @@ function Prop({ o, onReady }) {
       : Math.sin(t * speed * .8 + phase) *
         amount * .2
 
-    // Положение модели
     const f = Math.min(1, ease(1 - a / .2))
 
     g.position.set(
@@ -247,7 +288,6 @@ function Prop({ o, onReady }) {
       o.z + floatZ
     )
 
-    // Масштаб и инерция
     g.scale.setScalar(
       o.size *
       Math.max(.6, store.ax) *
@@ -256,25 +296,22 @@ function Prop({ o, onReady }) {
       entryScale
     )
 
-    // Плавное движение вслед за курсором
-    const targetX = RM ? 0 : pointer.x
-    const targetY = RM ? 0 : pointer.y
-
+    // Сглаживаем положение курсора
     pointerSmooth.current.x = THREE.MathUtils.damp(
       pointerSmooth.current.x,
-      targetX,
-      3.5,
+      RM ? 0 : store.cursor.x,
+      5,
       dt
     )
 
     pointerSmooth.current.y = THREE.MathUtils.damp(
       pointerSmooth.current.y,
-      targetY,
-      3.5,
+      RM ? 0 : store.cursor.y,
+      5,
       dt
     )
 
-    // Микродвижения каждой модели
+    // Собственные движения модели
     const anim = o.anim
     const animSpeed = anim?.speed || speed
 
@@ -290,18 +327,15 @@ function Prop({ o, onReady }) {
       ? 0
       : Math.sin(t * animSpeed * .65) * (anim.z || 0)
 
-    // Реакция на курсор
-    const cursorPower = RM ? 0 : (o.cursor || 0)
+    // Слежение за курсором
+    const power = RM ? 0 : (o.cursor || 0)
+
+    const cursorYaw = pointerSmooth.current.x * power
+    const cursorPitch = pointerSmooth.current.y * power * .65
 
     g.rotation.set(
-      (o.rx || 0) +
-        animX -
-        pointerSmooth.current.y * cursorPower,
-
-      (o.ry || 0) +
-        animY +
-        pointerSmooth.current.x * cursorPower,
-
+      (o.rx || 0) + animX - cursorPitch,
+      (o.ry || 0) + animY + cursorYaw,
       (o.rz || 0) + animZ
     )
   })
@@ -348,6 +382,7 @@ export default function Scene() {
   return (
     <>
       <Rig />
+      <CursorTracker />
 
       <hemisphereLight args={[0xffffff, 0xb8b8b8, .9]} />
       <directionalLight position={[4, 6, 6]} intensity={2.4} />
