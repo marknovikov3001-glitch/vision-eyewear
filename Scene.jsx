@@ -77,7 +77,9 @@ function Rig() {
     camera.lookAt(0, 0, 0)
     store.ax = Math.min(1, size.width / size.height)
 
-    if (!store.dn) store.drag *= Math.pow(.992, dt * 60)
+    if (!store.dn) {
+      store.drag *= Math.pow(.992, dt * 60)
+    }
   })
 
   return null
@@ -194,72 +196,67 @@ function Prop({ o, onReady }) {
     const now = clock.elapsedTime
     const t = RM ? 0 : now
 
-    // Запоминаем момент появления модели
+    // Фиксируем начало появления модели
     if (!wasVisible.current) {
       entryStart.current = now
       wasVisible.current = true
     }
 
-    // Прогресс анимации появления
-    const entry = RM
+    const elapsed = RM
       ? 1
-      : clamp((now - entryStart.current) / .85)
+      : Math.max(0, now - entryStart.current)
 
-    // Мягкий перелёт и затухание
-    const decay = Math.exp(-4.5 * entry)
-
-    const bounce = RM
+    // Пружинное движение при появлении
+    const entryScale = RM
       ? 1
-      : 1 + .075 *
-        Math.sin(entry * Math.PI * 2) *
-        decay
+      : 1 + .14 * Math.exp(-4.2 * elapsed) *
+        Math.cos(elapsed * 12)
 
-    const settle = RM
+    const entryLift = RM
       ? 0
-      : Math.sin(entry * Math.PI * 2) *
-        Math.exp(-4 * entry) *
-        .025
+      : .10 * Math.exp(-4 * elapsed) *
+        Math.sin(elapsed * 11)
 
-    // Параметры индивидуального движения
+    // Индивидуальное парение
     const floating = o.float || {}
 
-    const floatAmount = floating.amount || 0
-    const floatSpeed = floating.speed || .6
+    const amount = floating.amount || 0
+    const speed = floating.speed || .6
     const phase = floating.phase || 0
 
     const floatY = RM
       ? 0
-      : Math.sin(t * floatSpeed + phase) * floatAmount
+      : Math.sin(t * speed + phase) * amount
 
     const floatX = RM
       ? 0
-      : Math.cos(t * floatSpeed * .7 + phase) *
-        floatAmount * .3
+      : Math.cos(t * speed * .7 + phase) *
+        amount * .28
 
     const floatZ = RM
       ? 0
-      : Math.sin(t * floatSpeed * .8 + phase) *
-        floatAmount * .2
+      : Math.sin(t * speed * .8 + phase) *
+        amount * .2
 
-    // Положение с учётом парения и инерции
+    // Положение модели
+    const f = Math.min(1, ease(1 - a / .2))
+
     g.position.set(
       o.x * store.ax + floatX,
-      d * 16 * o.spd + floatY + settle,
+      d * 16 * o.spd + floatY + entryLift,
       o.z + floatZ
     )
 
-    // Плавное появление с небольшим overshoot
-    const f = Math.min(1, ease(1 - a / .2))
-
+    // Масштаб и инерция
     g.scale.setScalar(
       o.size *
       Math.max(.6, store.ax) *
       f *
       ease(rv.current) *
-      bounce
+      entryScale
     )
 
-    // Плавное следование за курсором
+    // Плавное движение вслед за курсором
     const targetX = RM ? 0 : pointer.x
     const targetY = RM ? 0 : pointer.y
 
@@ -277,23 +274,23 @@ function Prop({ o, onReady }) {
       dt
     )
 
-    // Индивидуальные микродвижения
+    // Микродвижения каждой модели
     const anim = o.anim
-    const speed = anim?.speed || floatSpeed
+    const animSpeed = anim?.speed || speed
 
     const animX = RM || !anim
       ? 0
-      : Math.sin(t * speed) * (anim.x || 0)
+      : Math.sin(t * animSpeed) * (anim.x || 0)
 
     const animY = RM || !anim
       ? 0
-      : Math.sin(t * speed * .8) * (anim.y || 0)
+      : Math.sin(t * animSpeed * .8) * (anim.y || 0)
 
     const animZ = RM || !anim
       ? 0
-      : Math.sin(t * speed * .65) * (anim.z || 0)
+      : Math.sin(t * animSpeed * .65) * (anim.z || 0)
 
-    // Реакция поворота на курсор
+    // Реакция на курсор
     const cursorPower = RM ? 0 : (o.cursor || 0)
 
     g.rotation.set(
