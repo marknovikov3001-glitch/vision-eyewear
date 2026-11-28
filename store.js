@@ -10,7 +10,8 @@ export const store = {
   dn: false,
   an: [],
   cursor: { x: 0, y: 0 },
-  activePart: 'frame'
+  activePart: 'frame',
+  explorerOpen: false
 }
 
 export const ease = (t) => t * t * (3 - 2 * t)
