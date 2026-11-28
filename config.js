@@ -12,27 +12,27 @@ const SCULPT = {
 export const PROPS = [
   {
     url: M('anatomy_study_-_eyes.glb'),
-    size: 1.7, at: 0.27, x: -2.7, z: -1,
+    size: 1.7, at: 0.27, x: -3.8, z: -1.5,
     spd: 1.0, rs: 7, look: SCULPT
   },
   {
     url: M('davids_eye_-_scan.glb'),
-    size: 0.95, at: 0.35, x: -0.6, z: 1.5,
+    size: 0.95, at: 0.35, x: -1.0, z: 2.5,
     spd: 1.5, rs: 9, look: SCULPT
   },
   {
     url: M('eye_sculpt_2.glb'),
-    size: 1.9, at: 0.44, x: -3.1, z: -0.5,
+    size: 1.9, at: 0.44, x: -3.8, z: -1.0,
     spd: 1.2, rs: -6, look: SCULPT
   },
   {
     url: M('woman_head (1).glb'),
-    size: 2.4, at: 0.57, x: -2.2, z: -0.5,
+    size: 2.4, at: 0.57, x: -3.2, z: -1.5,
     spd: 0.9, ry: -0.35, turn: -2.5, look: SCULPT
   },
   {
     url: M('mannequin_head.glb'),
-    size: 2.8, at: 0.72, x: 2.2, z: -0.5,
+    size: 2.8, at: 0.72, x: 3.2, z: -1.5,
     spd: 0.8, ry: 0.35, turn: 2.5, look: SCULPT
   }
 ]
