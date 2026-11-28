@@ -157,14 +157,24 @@ function Prop({ o, onReady }) {
     const f = Math.min(1, ease(1 - a / .2))
     const t = RM ? 0 : clock.elapsedTime
 
-    g.position.set(o.x * ax, d * 16 * o.spd, o.z)
-    g.scale.setScalar(o.size * Math.max(.6, ax) * f * ease(rv.current))
+    g.position.set(
+      o.x * ax,
+      d * 16 * o.spd,
+      o.z
+    )
 
-    // Фиксированный разворот модели
+    g.scale.setScalar(
+      o.size * Math.max(.6, ax) * f * ease(rv.current)
+    )
+
+    // Плавная анимация глаз и фиксированный поворот голов
+    const anim = o.anim
+    const speed = anim?.speed || 1
+
     g.rotation.set(
-      0,
-      o.ry ?? 0,
-      0
+      (o.rx || 0) + (anim ? Math.sin(t * speed) * anim.x : 0),
+      (o.ry || 0) + (anim ? Math.sin(t * speed * .8) * anim.y : 0),
+      (o.rz || 0) + (anim ? Math.sin(t * speed * .65) * anim.z : 0)
     )
   })
 
@@ -211,9 +221,26 @@ export default function Scene() {
       <directionalLight position={[-6, 2, -4]} intensity={1.4} />
 
       <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={4} position={[0, 5, -5]} scale={[10, 4, 1]} />
-        <Lightformer form="rect" intensity={2} position={[-5, 1, 2]} rotation-y={Math.PI / 2} scale={[3, 6, 1]} />
-        <Lightformer form="rect" intensity={2} position={[5, 1, 2]} rotation-y={-Math.PI / 2} scale={[3, 6, 1]} />
+        <Lightformer
+          form="rect"
+          intensity={4}
+          position={[0, 5, -5]}
+          scale={[10, 4, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2}
+          position={[-5, 1, 2]}
+          rotation-y={Math.PI / 2}
+          scale={[3, 6, 1]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2}
+          position={[5, 1, 2]}
+          rotation-y={-Math.PI / 2}
+          scale={[3, 6, 1]}
+        />
       </Environment>
 
       <Boundary onError={() => setReady(true)}>
