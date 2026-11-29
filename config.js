@@ -1,3 +1,4 @@
+
 const M = (f) => `/models/${f}`
 
 export const GLASSES = M('glasses.glb')
@@ -120,36 +121,6 @@ export const PROPS = [
     look: SCULPT
   }
 ]
-
-// Approximate focus points in the normalized glasses model.
-// These can be fine-tuned after testing the real GLB in the browser.
-export const PART_VIEWS = {
-  frame: {
-    target: [0, 0, 0],
-    rotation: [0, 0, 0],
-    zoom: 1
-  },
-  lenses: {
-    target: [0, 0, 0],
-    rotation: [0, 0.025, 0],
-    zoom: 1.28
-  },
-  hinge: {
-    target: [0.39, 0.025, 0.015],
-    rotation: [0, -0.16, 0],
-    zoom: 1.9
-  },
-  temple: {
-    target: [0.43, 0.015, -0.24],
-    rotation: [0.02, 0.48, 0],
-    zoom: 1.55
-  },
-  nosepads: {
-    target: [0, -0.015, 0.045],
-    rotation: [-0.10, 0, 0],
-    zoom: 2.05
-  }
-}
 
 export const GK = {
   x: [[0, 0], [0.2, 2.5], [0.45, -2.6], [0.62, 2.4], [0.78, 0], [1, 0]],
