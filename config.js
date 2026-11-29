@@ -124,6 +124,7 @@ export const PROPS = [
 // Approximate focus points in the normalized glasses model.
 // These can be fine-tuned after testing the real GLB in the browser.
 export const PART_VIEWS = {
+  // Front-on view: selecting FRAME or LENSES always returns to this baseline.
   frame: {
     target: [0, 0, 0],
     rotation: [0, 0, 0],
@@ -131,23 +132,26 @@ export const PART_VIEWS = {
   },
   lenses: {
     target: [0, 0, 0],
-    rotation: [0, 0.025, 0],
-    zoom: 1.28
+    rotation: [0, 0, 0],
+    zoom: 1.35
   },
+  // Three-quarter view toward the hinge area.
   hinge: {
     target: [0.39, 0.025, 0.015],
-    rotation: [0, -0.16, 0],
-    zoom: 1.9
+    rotation: [0, -0.48, 0],
+    zoom: 1.7
   },
+  // Side-oriented view that reveals the temple/arm.
   temple: {
     target: [0.43, 0.015, -0.24],
-    rotation: [0.02, 0.48, 0],
-    zoom: 1.55
+    rotation: [0.02, 0.72, 0],
+    zoom: 1.5
   },
+  // Slight downward view toward the bridge and nose pads.
   nosepads: {
     target: [0, -0.015, 0.045],
-    rotation: [-0.10, 0, 0],
-    zoom: 2.05
+    rotation: [-0.32, 0, 0],
+    zoom: 1.7
   }
 }
 
