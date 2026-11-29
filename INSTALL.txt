@@ -1,0 +1,23 @@
+VISION — PARTS MENU PATCH
+
+This patch contains complete replacement files for the current VISION source layout:
+  App.jsx
+  Scene.jsx
+  config.js
+  store.js
+  styles.css
+
+INSTALL
+1. Make sure your current project is backed up (you already saved a ZIP; keep it).
+2. Unzip this patch.
+3. Copy these five files into the project root, replacing the files with the same names.
+4. Run the project locally or let Vercel deploy the commit.
+5. Scroll to the glasses/product exploration section (about 72%–86% of the page).
+6. Click FRAME, LENSES, HINGE, TEMPLES, and NOSE PADS.
+
+NOTES
+- The left-side menu appears only during the glasses exploration section.
+- The dark background is also limited to that section.
+- Selecting a component smoothly zooms, pans, and slightly rotates the glasses group.
+- PART_VIEWS in config.js contains approximate normalized focus points. Their positions may need small adjustments after testing against the exact local glasses.glb model.
+- The patch does not modify package.json, main.jsx, Boundary.jsx, or model assets.

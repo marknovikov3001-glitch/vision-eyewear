@@ -1,3 +1,336 @@
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useGLTF, Environment, Lightformer } from '@react-three/drei'
+import * as THREE from 'three'
+import Boundary from './Boundary.jsx'
+import { GLASSES, PROPS, GK, PART_VIEWS } from './config.js'
+import { store, RM, kf, ease, clamp } from './store.js'
+
+const PARALLEL = 3
+
+useGLTF.preload(GLASSES)
+
+function CursorTracker() {
+  const gl = useThree((s) => s.gl)
+
+  useEffect(() => {
+    const canvas = gl.domElement
+
+    const update = (event) => {
+      const rect = canvas.getBoundingClientRect()
+      const inside =
+        event.clientX >= rect.left &&
+        event.clientX <= rect.right &&
+        event.clientY >= rect.top &&
+        event.clientY <= rect.bottom
+
+      if (!inside) {
+        store.cursor.x = 0
+        store.cursor.y = 0
+        return
+      }
+
+      store.cursor.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+      store.cursor.y = 1 - ((event.clientY - rect.top) / rect.height) * 2
+    }
+
+    const reset = () => {
+      store.cursor.x = 0
+      store.cursor.y = 0
+    }
+
+    window.addEventListener('pointermove', update, { passive: true })
+    window.addEventListener('blur', reset)
+
+    return () => {
+      window.removeEventListener('pointermove', update)
+      window.removeEventListener('blur', reset)
+      reset()
+    }
+  }, [gl])
+
+  return null
+}
+
+function Model({ url, onReady }) {
+  const { scene } = useGLTF(url)
+  const gl = useThree((s) => s.gl)
+  const camera = useThree((s) => s.camera)
+  const root = useThree((s) => s.scene)
+
+  const k = useMemo(() => {
+    const b = new THREE.Box3().setFromObject(scene)
+    const z = b.getSize(new THREE.Vector3())
+    scene.position.sub(b.getCenter(new THREE.Vector3()))
+    console.log('[VISION] Model dimensions:', url, z)
+    return 1 / Math.max(z.x, z.y, z.z, 1e-6)
+  }, [scene, url])
+
+  useEffect(() => {
+    console.log('[VISION] Loaded:', url)
+
+    try {
+      scene.traverse((n) => {
+        [].concat(n.material || []).forEach((m) => {
+          for (const key in m) {
+            const t = m[key]
+            if (t && t.isTexture) gl.initTexture(t)
+          }
+        })
+      })
+
+      Promise.resolve(
+        gl.compileAsync
+          ? gl.compileAsync(scene, camera, root)
+          : gl.compile(scene, camera, root)
+      ).catch(() => {})
+    } catch (e) {
+      console.warn('[VISION] Warm-up skipped:', url, e)
+    }
+
+    onReady?.()
+  }, [url])
+
+  return (
+    <group scale={k}>
+      <primitive object={scene} />
+    </group>
+  )
+}
+
+function Rig() {
+  useFrame(({ camera, size }, dt) => {
+    store.p = RM
+      ? store.target
+      : THREE.MathUtils.damp(store.p, store.target, 5, dt)
+
+    const p = store.p
+
+    camera.position.set(
+      Math.sin(p * 5) * 0.8,
+      Math.cos(p * 3.2) * 0.35,
+      9 - 1.4 * Math.sin(p * Math.PI)
+    )
+
+    camera.lookAt(0, 0, 0)
+    store.ax = Math.min(1, size.width / size.height)
+
+    if (!store.dn) {
+      store.drag *= Math.pow(0.992, dt * 60)
+    }
+  })
+
+  return null
+}
+
+const V = new THREE.Vector3()
+const VIEW_FOCUS = new THREE.Vector3()
+
+const ANCHORS = [
+  new THREE.Vector3(-0.46, 0.02, 0),
+  new THREE.Vector3(0.14, -0.03, 0)
+]
+
+function Glasses({ onReady }) {
+  const ref = useRef()
+  const viewRef = useRef()
+  const rv = useRef(RM ? 1 : 0)
+
+  useFrame(({ clock, camera }, dt) => {
+    const g = ref.current
+    const viewGroup = viewRef.current
+    if (!g || !viewGroup) return
+
+    const p = store.p
+    const ax = store.ax
+    const t = RM ? 0 : clock.elapsedTime
+
+    rv.current = Math.min(
+      1,
+      rv.current + Math.min(dt, 0.05) * 0.9
+    )
+
+    g.position.set(
+      kf(p, GK.x) * ax,
+      kf(p, GK.y) + Math.sin(t * 0.8) * 0.06,
+      0
+    )
+
+    g.scale.setScalar(
+      kf(p, GK.s) *
+      Math.max(0.6, ax) *
+      (0.8 + 0.2 * ease(rv.current))
+    )
+
+    g.rotation.set(
+      Math.sin(p * 9) * 0.12,
+      kf(p, GK.r) + store.drag + Math.sin(t * 0.6) * 0.12,
+      0
+    )
+
+    // Smoothly move the glasses toward the selected component.
+    const view = PART_VIEWS[store.activePart] || PART_VIEWS.frame
+    const targetRotation = view.rotation || [0, 0, 0]
+    const speed = 5.5
+
+    if (RM) {
+      viewGroup.rotation.set(...targetRotation)
+      viewGroup.scale.setScalar(view.zoom)
+    } else {
+      viewGroup.rotation.x = THREE.MathUtils.damp(
+        viewGroup.rotation.x, targetRotation[0], speed, dt
+      )
+      viewGroup.rotation.y = THREE.MathUtils.damp(
+        viewGroup.rotation.y, targetRotation[1], speed, dt
+      )
+      viewGroup.rotation.z = THREE.MathUtils.damp(
+        viewGroup.rotation.z, targetRotation[2], speed, dt
+      )
+
+      const zoom = THREE.MathUtils.damp(
+        viewGroup.scale.x, view.zoom, speed, dt
+      )
+      viewGroup.scale.setScalar(zoom)
+
+      const target = view.target || [0, 0, 0]
+      VIEW_FOCUS
+        .set(target[0], target[1], target[2])
+        .multiplyScalar(zoom)
+        .applyEuler(viewGroup.rotation)
+        .negate()
+
+      viewGroup.position.lerp(
+        VIEW_FOCUS,
+        1 - Math.exp(-speed * dt)
+      )
+    }
+
+    if (RM) {
+      const target = view.target || [0, 0, 0]
+      VIEW_FOCUS
+        .set(target[0], target[1], target[2])
+        .multiplyScalar(view.zoom)
+        .applyEuler(viewGroup.rotation)
+        .negate()
+      viewGroup.position.copy(VIEW_FOCUS)
+    }
+
+    g.updateMatrixWorld(true)
+
+    const o = ease(
+      clamp(p < 0.78 ? (p - 0.72) / 0.05 : (0.86 - p) / 0.04)
+    )
+
+    store.an.forEach((el, i) => {
+      if (!el) return
+      el.style.opacity = o
+
+      if (o > 0) {
+        V.copy(ANCHORS[i])
+        g.localToWorld(V)
+        V.project(camera)
+
+        el.style.left = (V.x * 0.5 + 0.5) * innerWidth + 'px'
+        el.style.top = (-V.y * 0.5 + 0.5) * innerHeight + 'px'
+      }
+    })
+  })
+
+  return (
+    <group ref={ref}>
+      <group ref={viewRef}>
+        <Model url={GLASSES} onReady={onReady} />
+      </group>
+    </group>
+  )
+}
+
+function Prop({ o, onReady }) {
+  const ref = useRef()
+  const rv = useRef(RM ? 1 : 0)
+  const wasVisible = useRef(false)
+  const entryStart = useRef(0)
+  const pointerSmooth = useRef({ x: 0, y: 0 })
+
+  useFrame(({ clock }, dt) => {
+    const g = ref.current
+    if (!g) return
+
+    rv.current = Math.min(
+      1,
+      rv.current + Math.min(dt, 0.05) * 1.1
+    )
+
+    const p = store.p
+    const d = o.at - p
+    const a = Math.abs(d)
+    const visible = a < 0.2
+
+    g.visible = visible
+
+    if (!visible) {
+      wasVisible.current = false
+      return
+    }
+
+    const now = clock.elapsedTime
+    const t = RM ? 0 : now
+
+    if (!wasVisible.current) {
+      entryStart.current = now
+      wasVisible.current = true
+    }
+
+    const elapsed = RM ? 1 : Math.max(0, now - entryStart.current)
+
+    const entryScale = RM
+      ? 1
+      : 1 + 0.14 * Math.exp(-4.2 * elapsed) * Math.cos(elapsed * 12)
+
+    const entryLift = RM
+      ? 0
+      : 0.1 * Math.exp(-4 * elapsed) * Math.sin(elapsed * 11)
+
+    const floating = o.float || {}
+    const amount = floating.amount || 0
+    const speed = floating.speed || 0.6
+    const phase = floating.phase || 0
+
+    const floatY = RM
+      ? 0
+      : Math.sin(t * speed + phase) * amount
+
+    const floatX = RM
+      ? 0
+      : Math.cos(t * speed * 0.7 + phase) * amount * 0.28
+
+    const floatZ = RM
+      ? 0
+      : Math.sin(t * speed * 0.8 + phase) * amount * 0.2
+
+    const f = Math.min(1, ease(1 - a / 0.2))
+
+    g.position.set(
+      o.x * store.ax + floatX,
+      d * 16 * o.spd + floatY + entryLift,
+      o.z + floatZ
+    )
+
+    g.scale.setScalar(
+      o.size *
+      Math.max(0.6, store.ax) *
+      f *
+      ease(rv.current) *
+      entryScale
+    )
+
+    pointerSmooth.current.x = THREE.MathUtils.damp(
+      pointerSmooth.current.x,
+      RM ? 0 : store.cursor.x,
+      5,
+      dt
+    )
+
     pointerSmooth.current.y = THREE.MathUtils.damp(
       pointerSmooth.current.y,
       RM ? 0 : store.cursor.y,

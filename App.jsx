@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
@@ -62,19 +61,13 @@ export default function App() {
   useEffect(() => {
     store.an = [a1.current, a2.current]
     store.activePart = 'frame'
-    store.explorerOpen = false
 
     const ctx = gsap.context(() => {
       const upd = (s) => {
         store.target = s.progress
 
         const showExplorer = s.progress > 0.72 && s.progress < 0.865
-
-        if (store.explorerOpen !== showExplorer) {
-          store.explorerOpen = showExplorer
-          setExplorerOpen(showExplorer)
-        }
-
+        setExplorerOpen(showExplorer)
         document.body.classList.toggle('explorer-active', showExplorer)
 
         if (dr.current) {
@@ -162,7 +155,6 @@ export default function App() {
       window.removeEventListener('pointerup', up)
       window.removeEventListener('pointercancel', up)
       document.body.classList.remove('explorer-active')
-      store.explorerOpen = false
     }
   }, [])
 
