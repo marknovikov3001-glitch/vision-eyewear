@@ -1,3 +1,195 @@
+import { useEffect, useRef, useState } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { useProgress } from '@react-three/drei'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import Scene from './Scene.jsx'
+import Boundary from './Boundary.jsx'
+import { store, RM } from './store.js'
+import { WIN } from './config.js'
+
+gsap.registerPlugin(ScrollTrigger)
+
+const PARTS = [
+  { id: 'frame', name: 'FRAME', description: 'Main structure' },
+  { id: 'lenses', name: 'LENSES', description: 'Optical elements' },
+  { id: 'hinge', name: 'HINGE', description: 'Precision joint' },
+  { id: 'temple', name: 'TEMPLES', description: 'Side arms' },
+  { id: 'nosepads', name: 'NOSE PADS', description: 'Comfort fit' }
+]
+
+const hasGL = () => {
+  try {
+    const c = document.createElement('canvas')
+    return !!(c.getContext('webgl2') || c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
+
+function Loader() {
+  const { progress, active, errors } = useProgress()
+  const [seen, setSeen] = useState(false)
+
+  useEffect(() => {
+    if (!active && progress >= 100) setSeen(true)
+  }, [active, progress])
+
+  const msg = errors.length
+    ? '3D ASSETS UNAVAILABLE'
+    : seen
+      ? ''
+      : `LOADING ${Math.round(progress)}`
+
+  return (
+    <>
+      <div id="bar" style={{ width: progress + '%', opacity: seen ? 0 : 1 }} />
+      <div id="st">{msg}</div>
+    </>
+  )
+}
+
+export default function App() {
+  const dr = useRef()
+  const a1 = useRef()
+  const a2 = useRef()
+
+  const [gl] = useState(hasGL)
+  const [explorerOpen, setExplorerOpen] = useState(false)
+  const [activePart, setActivePart] = useState('frame')
+
+  useEffect(() => {
+    store.an = [a1.current, a2.current]
+    store.activePart = 'frame'
+    store.explorerOpen = false
+
+    const ctx = gsap.context(() => {
+      const upd = (s) => {
+        store.target = s.progress
+
+        const showExplorer = s.progress > 0.72 && s.progress < 0.865
+
+        // Scene.jsx reads this shared flag to switch from scroll animation
+        // to the component explorer's fixed camera and absolute part views.
+        if (store.explorerOpen !== showExplorer) {
+          store.explorerOpen = showExplorer
+          setExplorerOpen(showExplorer)
+        }
+
+        document.body.classList.toggle('explorer-active', showExplorer)
+
+        if (dr.current) {
+          dr.current.style.display = showExplorer ? 'block' : 'none'
+        }
+      }
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: '#sp',
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: RM ? true : 0.6,
+          onUpdate: upd,
+          onRefresh: upd
+        }
+      })
+
+      const y = RM ? 0 : 5
+
+      WIN.forEach(([selector, start, end, outStart, outEnd]) => {
+        if (end > start) {
+          tl.fromTo(
+            selector,
+            { autoAlpha: 0, yPercent: y },
+            {
+              autoAlpha: 1,
+              yPercent: 0,
+              duration: end - start,
+              ease: 'power2.out'
+            },
+            start
+          )
+        }
+
+        if (outEnd <= 1) {
+          tl.to(
+            selector,
+            {
+              autoAlpha: 0,
+              yPercent: -y,
+              duration: outEnd - outStart,
+              ease: 'power2.in'
+            },
+            outStart
+          )
+        }
+      })
+
+      tl.set({}, {}, 1)
+    })
+
+    document.fonts?.ready.then(() => ScrollTrigger.refresh())
+
+    let lx = 0
+
+    const move = (e) => {
+      if (store.dn) {
+        store.drag += (e.clientX - lx) * 0.012
+        lx = e.clientX
+      }
+    }
+
+    const up = () => {
+      store.dn = false
+      if (dr.current) dr.current.style.cursor = 'grab'
+    }
+
+    const down = (e) => {
+      store.dn = true
+      lx = e.clientX
+      if (dr.current) dr.current.style.cursor = 'grabbing'
+    }
+
+    const el = dr.current
+    el?.addEventListener('pointerdown', down)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+
+    return () => {
+      ctx.revert()
+      el?.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      document.body.classList.remove('explorer-active')
+      store.explorerOpen = false
+    }
+  }, [])
+
+  const choosePart = (id) => {
+    setActivePart(id)
+    store.activePart = id
+    store.drag = 0
+  }
+
+  const toEnd = () => {
+    window.scrollTo({
+      top: (document.documentElement.scrollHeight - window.innerHeight) * 0.96,
+      behavior: RM ? 'auto' : 'smooth'
+    })
+  }
+
+  const activeIndex = PARTS.findIndex((part) => part.id === activePart)
+
+  return (
+    <>
+      <div id="explorer-bg" className={explorerOpen ? 'is-open' : ''} />
+      <div id="sp" />
+
+      <div id="A">
+        <div className="hl" id="h0">
+          <h1 style={{ '--fs': '19vw' }}>VISION.</h1>
         </div>
 
         <div className="hl tl" id="h1">
@@ -126,3 +318,4 @@
       <Loader />
     </>
   )
+}
