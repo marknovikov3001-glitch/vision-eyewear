@@ -1,10 +1,9 @@
-
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF, Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
 import Boundary from './Boundary.jsx'
-import { GLASSES, PROPS, GK } from './config.js'
+import { GLASSES, PROPS, GK, PART_VIEWS } from './config.js'
 import { store, RM, kf, ease, clamp } from './store.js'
 
 const PARALLEL = 3
@@ -19,7 +18,6 @@ function CursorTracker() {
 
     const update = (event) => {
       const rect = canvas.getBoundingClientRect()
-
       const inside =
         event.clientX >= rect.left &&
         event.clientX <= rect.right &&
@@ -32,11 +30,8 @@ function CursorTracker() {
         return
       }
 
-      store.cursor.x =
-        ((event.clientX - rect.left) / rect.width) * 2 - 1
-
-      store.cursor.y =
-        1 - ((event.clientY - rect.top) / rect.height) * 2
+      store.cursor.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+      store.cursor.y = 1 - ((event.clientY - rect.top) / rect.height) * 2
     }
 
     const reset = () => {
@@ -66,11 +61,8 @@ function Model({ url, onReady }) {
   const k = useMemo(() => {
     const b = new THREE.Box3().setFromObject(scene)
     const z = b.getSize(new THREE.Vector3())
-
     scene.position.sub(b.getCenter(new THREE.Vector3()))
-
     console.log('[VISION] Model dimensions:', url, z)
-
     return 1 / Math.max(z.x, z.y, z.z, 1e-6)
   }, [scene, url])
 
@@ -115,8 +107,8 @@ function Rig() {
     const p = store.p
 
     camera.position.set(
-      Math.sin(p * 5) * .8,
-      Math.cos(p * 3.2) * .35,
+      Math.sin(p * 5) * 0.8,
+      Math.cos(p * 3.2) * 0.35,
       9 - 1.4 * Math.sin(p * Math.PI)
     )
 
@@ -124,7 +116,7 @@ function Rig() {
     store.ax = Math.min(1, size.width / size.height)
 
     if (!store.dn) {
-      store.drag *= Math.pow(.992, dt * 60)
+      store.drag *= Math.pow(0.992, dt * 60)
     }
   })
 
@@ -132,19 +124,22 @@ function Rig() {
 }
 
 const V = new THREE.Vector3()
+const VIEW_FOCUS = new THREE.Vector3()
 
 const ANCHORS = [
-  new THREE.Vector3(-.46, .02, 0),
-  new THREE.Vector3(.14, -.03, 0)
+  new THREE.Vector3(-0.46, 0.02, 0),
+  new THREE.Vector3(0.14, -0.03, 0)
 ]
 
 function Glasses({ onReady }) {
   const ref = useRef()
+  const viewRef = useRef()
   const rv = useRef(RM ? 1 : 0)
 
   useFrame(({ clock, camera }, dt) => {
     const g = ref.current
-    if (!g) return
+    const viewGroup = viewRef.current
+    if (!g || !viewGroup) return
 
     const p = store.p
     const ax = store.ax
@@ -152,36 +147,82 @@ function Glasses({ onReady }) {
 
     rv.current = Math.min(
       1,
-      rv.current + Math.min(dt, .05) * .9
+      rv.current + Math.min(dt, 0.05) * 0.9
     )
 
     g.position.set(
       kf(p, GK.x) * ax,
-      kf(p, GK.y) + Math.sin(t * .8) * .06,
+      kf(p, GK.y) + Math.sin(t * 0.8) * 0.06,
       0
     )
 
     g.scale.setScalar(
       kf(p, GK.s) *
-      Math.max(.6, ax) *
-      (.8 + .2 * ease(rv.current))
+      Math.max(0.6, ax) *
+      (0.8 + 0.2 * ease(rv.current))
     )
 
     g.rotation.set(
-      Math.sin(p * 9) * .12,
-      kf(p, GK.r) + store.drag + Math.sin(t * .6) * .12,
+      Math.sin(p * 9) * 0.12,
+      kf(p, GK.r) + store.drag + Math.sin(t * 0.6) * 0.12,
       0
     )
+
+    // Smoothly move the glasses toward the selected component.
+    const view = PART_VIEWS[store.activePart] || PART_VIEWS.frame
+    const targetRotation = view.rotation || [0, 0, 0]
+    const speed = 5.5
+
+    if (RM) {
+      viewGroup.rotation.set(...targetRotation)
+      viewGroup.scale.setScalar(view.zoom)
+    } else {
+      viewGroup.rotation.x = THREE.MathUtils.damp(
+        viewGroup.rotation.x, targetRotation[0], speed, dt
+      )
+      viewGroup.rotation.y = THREE.MathUtils.damp(
+        viewGroup.rotation.y, targetRotation[1], speed, dt
+      )
+      viewGroup.rotation.z = THREE.MathUtils.damp(
+        viewGroup.rotation.z, targetRotation[2], speed, dt
+      )
+
+      const zoom = THREE.MathUtils.damp(
+        viewGroup.scale.x, view.zoom, speed, dt
+      )
+      viewGroup.scale.setScalar(zoom)
+
+      const target = view.target || [0, 0, 0]
+      VIEW_FOCUS
+        .set(target[0], target[1], target[2])
+        .multiplyScalar(zoom)
+        .applyEuler(viewGroup.rotation)
+        .negate()
+
+      viewGroup.position.lerp(
+        VIEW_FOCUS,
+        1 - Math.exp(-speed * dt)
+      )
+    }
+
+    if (RM) {
+      const target = view.target || [0, 0, 0]
+      VIEW_FOCUS
+        .set(target[0], target[1], target[2])
+        .multiplyScalar(view.zoom)
+        .applyEuler(viewGroup.rotation)
+        .negate()
+      viewGroup.position.copy(VIEW_FOCUS)
+    }
 
     g.updateMatrixWorld(true)
 
     const o = ease(
-      clamp(p < .78 ? (p - .72) / .05 : (.86 - p) / .04)
+      clamp(p < 0.78 ? (p - 0.72) / 0.05 : (0.86 - p) / 0.04)
     )
 
     store.an.forEach((el, i) => {
       if (!el) return
-
       el.style.opacity = o
 
       if (o > 0) {
@@ -189,18 +230,17 @@ function Glasses({ onReady }) {
         g.localToWorld(V)
         V.project(camera)
 
-        el.style.left =
-          (V.x * .5 + .5) * innerWidth + 'px'
-
-        el.style.top =
-          (-V.y * .5 + .5) * innerHeight + 'px'
+        el.style.left = (V.x * 0.5 + 0.5) * innerWidth + 'px'
+        el.style.top = (-V.y * 0.5 + 0.5) * innerHeight + 'px'
       }
     })
   })
 
   return (
     <group ref={ref}>
-      <Model url={GLASSES} onReady={onReady} />
+      <group ref={viewRef}>
+        <Model url={GLASSES} onReady={onReady} />
+      </group>
     </group>
   )
 }
@@ -208,10 +248,8 @@ function Glasses({ onReady }) {
 function Prop({ o, onReady }) {
   const ref = useRef()
   const rv = useRef(RM ? 1 : 0)
-
   const wasVisible = useRef(false)
   const entryStart = useRef(0)
-
   const pointerSmooth = useRef({ x: 0, y: 0 })
 
   useFrame(({ clock }, dt) => {
@@ -220,14 +258,14 @@ function Prop({ o, onReady }) {
 
     rv.current = Math.min(
       1,
-      rv.current + Math.min(dt, .05) * 1.1
+      rv.current + Math.min(dt, 0.05) * 1.1
     )
 
     const p = store.p
     const d = o.at - p
     const a = Math.abs(d)
+    const visible = a < 0.2
 
-    const visible = a < .2
     g.visible = visible
 
     if (!visible) {
@@ -243,24 +281,19 @@ function Prop({ o, onReady }) {
       wasVisible.current = true
     }
 
-    const elapsed = RM
-      ? 1
-      : Math.max(0, now - entryStart.current)
+    const elapsed = RM ? 1 : Math.max(0, now - entryStart.current)
 
     const entryScale = RM
       ? 1
-      : 1 + .14 * Math.exp(-4.2 * elapsed) *
-        Math.cos(elapsed * 12)
+      : 1 + 0.14 * Math.exp(-4.2 * elapsed) * Math.cos(elapsed * 12)
 
     const entryLift = RM
       ? 0
-      : .10 * Math.exp(-4 * elapsed) *
-        Math.sin(elapsed * 11)
+      : 0.1 * Math.exp(-4 * elapsed) * Math.sin(elapsed * 11)
 
     const floating = o.float || {}
-
     const amount = floating.amount || 0
-    const speed = floating.speed || .6
+    const speed = floating.speed || 0.6
     const phase = floating.phase || 0
 
     const floatY = RM
@@ -269,15 +302,13 @@ function Prop({ o, onReady }) {
 
     const floatX = RM
       ? 0
-      : Math.cos(t * speed * .7 + phase) *
-        amount * .28
+      : Math.cos(t * speed * 0.7 + phase) * amount * 0.28
 
     const floatZ = RM
       ? 0
-      : Math.sin(t * speed * .8 + phase) *
-        amount * .2
+      : Math.sin(t * speed * 0.8 + phase) * amount * 0.2
 
-    const f = Math.min(1, ease(1 - a / .2))
+    const f = Math.min(1, ease(1 - a / 0.2))
 
     g.position.set(
       o.x * store.ax + floatX,
@@ -287,7 +318,7 @@ function Prop({ o, onReady }) {
 
     g.scale.setScalar(
       o.size *
-      Math.max(.6, store.ax) *
+      Math.max(0.6, store.ax) *
       f *
       ease(rv.current) *
       entryScale
@@ -316,16 +347,15 @@ function Prop({ o, onReady }) {
 
     const animY = RM || !anim
       ? 0
-      : Math.sin(t * animSpeed * .8) * (anim.y || 0)
+      : Math.sin(t * animSpeed * 0.8) * (anim.y || 0)
 
     const animZ = RM || !anim
       ? 0
-      : Math.sin(t * animSpeed * .65) * (anim.z || 0)
+      : Math.sin(t * animSpeed * 0.65) * (anim.z || 0)
 
     const power = RM ? 0 : (o.cursor || 0)
-
     const cursorYaw = pointerSmooth.current.x * power
-    const cursorPitch = pointerSmooth.current.y * power * .65
+    const cursorPitch = pointerSmooth.current.y * power * 0.65
 
     g.rotation.set(
       (o.rx || 0) + animX - cursorPitch,
@@ -377,18 +407,12 @@ export default function Scene() {
       <Rig />
       <CursorTracker />
 
-      <hemisphereLight args={[0xffffff, 0xb8b8b8, .9]} />
+      <hemisphereLight args={[0xffffff, 0xb8b8b8, 0.9]} />
       <directionalLight position={[4, 6, 6]} intensity={2.4} />
       <directionalLight position={[-6, 2, -4]} intensity={1.4} />
 
       <Environment resolution={256} frames={1}>
-        <Lightformer
-          form="rect"
-          intensity={4}
-          position={[0, 5, -5]}
-          scale={[10, 4, 1]}
-        />
-
+        <Lightformer form="rect" intensity={4} position={[0, 5, -5]} scale={[10, 4, 1]} />
         <Lightformer
           form="rect"
           intensity={2}
@@ -396,7 +420,6 @@ export default function Scene() {
           rotation-y={Math.PI / 2}
           scale={[3, 6, 1]}
         />
-
         <Lightformer
           form="rect"
           intensity={2}
