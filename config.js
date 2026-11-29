@@ -1,3 +1,4 @@
+
 const M = (f) => `/models/${f}`
 
 export const GLASSES = M('glasses.glb')
@@ -121,37 +122,38 @@ export const PROPS = [
   }
 ]
 
-// Approximate focus points in the normalized glasses model.
-// These can be fine-tuned after testing the real GLB in the browser.
+// Общий фронтальный угол модели
+const FRONT_YAW = Math.PI / 2
+
 export const PART_VIEWS = {
-  // Front-on view: selecting FRAME or LENSES always returns to this baseline.
   frame: {
     target: [0, 0, 0],
-    rotation: [0, 0, 0],
+    rotation: [0, FRONT_YAW, 0],
     zoom: 1
   },
+
   lenses: {
     target: [0, 0, 0],
-    rotation: [0, 0, 0],
-    zoom: 1.35
+    rotation: [0, FRONT_YAW, 0],
+    zoom: 1.22
   },
-  // Three-quarter view toward the hinge area.
+
   hinge: {
-    target: [0.39, 0.025, 0.015],
-    rotation: [0, -0.48, 0],
-    zoom: 1.7
+    target: [0.32, 0.02, 0.015],
+    rotation: [0, FRONT_YAW - 0.45, 0],
+    zoom: 1.42
   },
-  // Side-oriented view that reveals the temple/arm.
+
   temple: {
-    target: [0.43, 0.015, -0.24],
-    rotation: [0.02, 0.72, 0],
-    zoom: 1.5
+    target: [0.38, 0.015, -0.20],
+    rotation: [0.02, FRONT_YAW + 0.68, 0],
+    zoom: 1.32
   },
-  // Slight downward view toward the bridge and nose pads.
+
   nosepads: {
     target: [0, -0.015, 0.045],
-    rotation: [-0.32, 0, 0],
-    zoom: 1.7
+    rotation: [-0.22, FRONT_YAW, 0],
+    zoom: 1.32
   }
 }
 
