@@ -131,7 +131,9 @@ function Rig() {
     camera.lookAt(0, 0, 0)
     store.ax = Math.min(1, size.width / size.height)
 
-    if (!store.dn) {
+    // Keep the chosen manual orientation while the explorer is open.
+    // Outside the explorer, let the old scroll interaction settle naturally.
+    if (!store.dn && !store.explorerOpen) {
       store.drag *= Math.pow(0.992, dt * 60)
     }
   })
@@ -141,6 +143,8 @@ function Rig() {
 
 const V = new THREE.Vector3()
 const VIEW_FOCUS = new THREE.Vector3()
+const VIEW_EULER = new THREE.Euler(0, 0, 0, 'XYZ')
+const VIEW_QUATERNION = new THREE.Quaternion()
 
 function dampAngle(current, target, smoothing, dt) {
   const delta = THREE.MathUtils.euclideanModulo(
@@ -232,31 +236,42 @@ function Glasses({ onReady }) {
       )
     }
 
-    // Each menu button selects an absolute local view, always relative
-    // to the same front-facing camera and neutral parent transform.
+    // Every menu item is an absolute target orientation.
+    // Manual dragging is a separate offset layered on top of that target.
+    // App.jsx resets store.drag to zero whenever a new part is selected.
     const view = menuOpen
       ? (PART_VIEWS[store.activePart] || PART_VIEWS.frame)
       : PART_VIEWS.frame
 
-    const targetRotation = view.rotation || [0, 0, 0]
-    const speed = menuOpen ? 6.5 : 5.5
+    const baseRotation = view.rotation || [0, 0, 0]
+    const dragOffset = menuOpen ? store.drag : 0
+
+    VIEW_EULER.set(
+      baseRotation[0] || 0,
+      (baseRotation[1] || 0) + dragOffset,
+      baseRotation[2] || 0,
+      'XYZ'
+    )
+    VIEW_QUATERNION.setFromEuler(VIEW_EULER)
+
+    const speed = menuOpen ? 7.5 : 5.5
 
     if (RM) {
-      viewGroup.rotation.set(...targetRotation)
+      viewGroup.quaternion.copy(VIEW_QUATERNION)
       viewGroup.scale.setScalar(view.zoom)
     } else {
-      viewGroup.rotation.x = dampAngle(
-        viewGroup.rotation.x, targetRotation[0], speed, dt
-      )
-      viewGroup.rotation.y = dampAngle(
-        viewGroup.rotation.y, targetRotation[1], speed, dt
-      )
-      viewGroup.rotation.z = dampAngle(
-        viewGroup.rotation.z, targetRotation[2], speed, dt
+      // Quaternion interpolation avoids Euler-angle flips and always moves
+      // from the current pose to the selected absolute pose by the short path.
+      viewGroup.quaternion.slerp(
+        VIEW_QUATERNION,
+        1 - Math.exp(-speed * dt)
       )
 
       const zoom = THREE.MathUtils.damp(
-        viewGroup.scale.x, view.zoom, speed, dt
+        viewGroup.scale.x,
+        view.zoom,
+        speed,
+        dt
       )
       viewGroup.scale.setScalar(zoom)
 
@@ -264,7 +279,7 @@ function Glasses({ onReady }) {
       VIEW_FOCUS
         .set(target[0], target[1], target[2])
         .multiplyScalar(zoom)
-        .applyEuler(viewGroup.rotation)
+        .applyQuaternion(viewGroup.quaternion)
         .negate()
 
       viewGroup.position.lerp(
@@ -278,7 +293,7 @@ function Glasses({ onReady }) {
       VIEW_FOCUS
         .set(target[0], target[1], target[2])
         .multiplyScalar(view.zoom)
-        .applyEuler(viewGroup.rotation)
+        .applyQuaternion(viewGroup.quaternion)
         .negate()
       viewGroup.position.copy(VIEW_FOCUS)
     }
