@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useProgress } from '@react-three/drei'
@@ -69,8 +70,6 @@ export default function App() {
 
         const showExplorer = s.progress > 0.72 && s.progress < 0.865
 
-        // Scene.jsx reads this shared flag to switch from scroll animation
-        // to the component explorer's fixed camera and absolute part views.
         if (store.explorerOpen !== showExplorer) {
           store.explorerOpen = showExplorer
           setExplorerOpen(showExplorer)
